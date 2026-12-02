@@ -1,0 +1,272 @@
+:root {
+  --bg-page: #f4f6f8;
+  --surface: #ffffff;
+  --text-main: #1a1a1a;
+  --text-heading: #0a192f;
+  --text-green: #1b6b50; /* Le vert du sous-titre sur le site */
+  --text-muted: #5f5f5f;
+  --border: #d1d5db;
+  --accent: #f05a22; /* L'orange Nickel */
+  --accent-hover: #d84b17;
+  --footer-bg: #121c25; /* Le bleu très foncé du footer */
+  --error: #c0392b;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- HEADER ---------- */
+.top-header {
+  background: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 40px;
+  border-bottom: 1px solid #eee;
+}
+.top-header .left-logo { height: 24px; }
+.top-header .right-logo { height: 32px; }
+
+/* ---------- BANNIÈRE ---------- */
+.banner {
+  width: 100%;
+  height: 280px;
+  background-color: #e5e5e5;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- CONTENU PRINCIPAL ---------- */
+.main-content {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: 80px 40px;
+  margin-top: -40px; /* Pour faire chevaucher la carte sur la bannière */
+  position: relative;
+  z-index: 10;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  padding: 40px;
+  width: 100%;
+  max-width: 500px;
+  height: fit-content;
+}
+
+h1 {
+  font-family: "Manrope", sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text-heading);
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-green);
+  margin-bottom: 32px;
+}
+
+/* ---------- FORMULAIRE ---------- */
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+label .required {
+  color: var(--accent);
+  margin-left: 4px;
+}
+
+input {
+  font-family: inherit;
+  font-size: 15px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--text-main);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input::placeholder {
+  color: #9ca3af;
+}
+
+input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(240, 90, 34, 0.15);
+}
+
+/* Le premier input a une bordure orange par défaut sur le site */
+input.highlight-border {
+  border-color: #a1a1a1;
+}
+input.highlight-border:focus {
+  border-color: var(--accent);
+}
+
+button[type="submit"] {
+  margin-top: 8px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  padding: 14px 20px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+button[type="submit"]:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+button[type="submit"]:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.mentions {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 24px;
+  text-align: center;
+}
+
+.mentions .required {
+  color: var(--accent);
+}
+
+.status {
+  margin-top: 16px;
+  font-size: 13.5px;
+  padding: 12px;
+  border-radius: 8px;
+  line-height: 1.4;
+  text-align: center;
+}
+.status.success { background: rgba(27, 107, 80, 0.1); color: var(--text-green); }
+.status.error { background: rgba(192, 57, 43, 0.1); color: var(--error); }
+
+/* ---------- FOOTER ---------- */
+.footer {
+  background-color: var(--footer-bg);
+  color: white;
+  padding: 60px 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 60px;
+}
+
+.footer-left img {
+  max-width: 280px;
+  height: auto;
+}
+
+.footer-right {
+  max-width: 400px;
+}
+
+.footer-right h2 {
+  font-family: "Manrope", sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.3;
+  margin-bottom: 24px;
+  text-transform: uppercase;
+}
+
+.footer-right h2 span {
+  color: var(--accent);
+}
+
+.footer-right button {
+  background-color: var(--accent);
+  color: white;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 14px 28px;
+  border-radius: 30px;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.footer-right button:hover {
+  background-color: var(--accent-hover);
+}
+
+@media (max-width: 768px) {
+  .footer { flex-direction: column; text-align: center; gap: 40px; }
+  .top-header { padding: 16px 20px; }
+  .card { padding: 28px 20px; }
+}
+
+/* ---------- ÉCRAN DE SUCCÈS (Ajouté) ---------- */
+.success-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 10px 0;
+}
+
+.success-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background-color: #fdf0e9; /* Le fond orange très clair */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+  color: var(--accent); /* L'icône en orange */
+}
+
+.success-screen h1 {
+  font-size: 26px;
+  margin-bottom: 16px;
+}
