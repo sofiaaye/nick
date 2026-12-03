@@ -8,12 +8,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Champs manquants." }, { status: 400 });
     }
 
-    const destinataire = process.env.CONTACT_EMAIL_TO;
+    const destinatairesBruts = process.env.CONTACT_EMAIL_TO;
     const apiKey = process.env.BREVO_API_KEY;
 
-    if (!destinataire || !apiKey) {
+    if (!destinatairesBruts || !apiKey) {
       return NextResponse.json({ error: "Config manquante." }, { status: 500 });
     }
+
+    // On découpe la chaîne par la virgule et on nettoie les espaces
+    const destinataires = destinatairesBruts
+      .split(",")
+      .map((email) => email.trim())
+      .filter(Boolean)
+      .map((email) => ({ email })); // On transforme en tableau d'objets attendu par Brevo
 
     // Appel à l'API de Brevo
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -26,9 +33,9 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         sender: {
           name: "Nickel Service",
-          email: "sofiasousadieter@gmail.com", // Doit correspondre à l'adresse vérifiée dans Brevo
+          email: "sofiasousadieter@gmail.com", // Ton adresse vérifiée dans Brevo
         },
-        to: [{ email: destinataire }],
+        to: destinataires, // Ici on passe le tableau formaté
         subject: `[Nickel] Nouvelle demande d'activation`,
         htmlContent: `
           <div style="font-family: Arial, sans-serif; line-height: 1.6;">
@@ -49,7 +56,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (err) {
-    console.error("Erreur Nodemailer/Brevo:", err);
+    console.error("Erreur Brevo:", err);
     return NextResponse.json({ error: "Erreur d'envoi." }, { status: 500 });
   }
 }
