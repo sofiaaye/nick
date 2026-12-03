@@ -9,10 +9,25 @@ export async function POST(req: NextRequest) {
     const missing = [];
     if (!apiKey) missing.push("BREVO_API_KEY");
     if (!destinataire) missing.push("CONTACT_EMAIL_TO");
-    
+
     console.error("❌ CONFIGURATION MANQUANTE :", missing.join(", "));
     return NextResponse.json(
       { error: `Variables manquantes en production : ${missing.join(", ")}` },
+      { status: 500 }
+    );
+  }
+
+  // --- Découpage des destinataires (accepte une ou plusieurs adresses séparées par des virgules) ---
+  const recipients = destinataire
+    .split(",")
+    .map((e) => e.trim())
+    .filter(Boolean)
+    .map((email) => ({ email }));
+
+  if (recipients.length === 0) {
+    console.error("❌ CONTACT_EMAIL_TO ne contient aucune adresse valide");
+    return NextResponse.json(
+      { error: "Aucun destinataire valide configuré." },
       { status: 500 }
     );
   }
@@ -24,7 +39,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Champs manquants." }, { status: 400 });
     }
 
-    console.log("✅ Tentative d'envoi à :", destinataire);
+    console.log("✅ Tentative d'envoi à :", recipients.map((r) => r.email).join(", "));
 
     // --- ÉTAPE 2 : Appel à Brevo ---
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -39,7 +54,7 @@ export async function POST(req: NextRequest) {
           name: "Nickel Service",
           email: "gbehiemar2004@gmail.com",
         },
-        to: [{ email: destinataire }],
+        to: recipients,
         subject: `[Nickel] Nouvelle demande d'activation`,
         htmlContent: `
           <div style="font-family: Arial, sans-serif; line-height: 1.6;">
@@ -56,8 +71,7 @@ export async function POST(req: NextRequest) {
     if (!response.ok) {
       const errorData = await response.json();
       console.error("❌ ERREUR BREVO (Statut", response.status, ") :", JSON.stringify(errorData));
-      
-      // On renvoie l'erreur exacte de Brevo au front-end
+
       return NextResponse.json(
         { error: `Erreur Brevo : ${errorData.message || errorData.code || "Inconnue"}` },
         { status: response.status }
