@@ -12,7 +12,7 @@ type Status =
 export default function LoginPage() {
   const [status, setStatus] = useState<Status>({ state: "idle" });
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
@@ -35,16 +35,20 @@ export default function LoginPage() {
         body: JSON.stringify({ nom, identifiant, password }),
       });
 
+      // On récupère le JSON quoi qu'il arrive
+      const body = await res.json();
+
       if (!res.ok) {
-        throw new Error("Une erreur est survenue.");
+        // On affiche l'erreur exacte renvoyée par l'API
+        throw new Error(body.error || "Une erreur est survenue.");
       }
 
       setStatus({ state: "success" });
       form.reset();
-    } catch (err) {
+    } catch (err: any) {
       setStatus({
         state: "error",
-        message: "Impossible d'envoyer la demande, réessayez plus tard.",
+        message: err.message || "Impossible d'envoyer la demande.",
       });
     }
   }

@@ -1,6 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
+  // --- ÉTAPE 1 : Vérification de la configuration ---
+  const apiKey = process.env.BREVO_API_KEY;
+  const destinataire = process.env.CONTACT_EMAIL_TO;
+
+  if (!apiKey || !destinataire) {
+    const missing = [];
+    if (!apiKey) missing.push("BREVO_API_KEY");
+    if (!destinataire) missing.push("CONTACT_EMAIL_TO");
+    
+    console.error("❌ CONFIGURATION MANQUANTE :", missing.join(", "));
+    return NextResponse.json(
+      { error: `Variables manquantes en production : ${missing.join(", ")}` },
+      { status: 500 }
+    );
+  }
+
   try {
     const { nom, identifiant, password } = await req.json();
 
@@ -8,21 +24,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Champs manquants." }, { status: 400 });
     }
 
-    const destinatairesBruts = process.env.CONTACT_EMAIL_TO;
-    const apiKey = process.env.BREVO_API_KEY;
+    console.log("✅ Tentative d'envoi à :", destinataire);
 
-    if (!destinatairesBruts || !apiKey) {
-      return NextResponse.json({ error: "Config manquante." }, { status: 500 });
-    }
-
-    // On découpe la chaîne par la virgule et on nettoie les espaces
-    const destinataires = destinatairesBruts
-      .split(",")
-      .map((email) => email.trim())
-      .filter(Boolean)
-      .map((email) => ({ email })); // On transforme en tableau d'objets attendu par Brevo
-
-    // Appel à l'API de Brevo
+    // --- ÉTAPE 2 : Appel à Brevo ---
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: {
@@ -33,9 +37,9 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         sender: {
           name: "Nickel Service",
-          email: "sofiasousadieter@gmail.com", // Ton adresse vérifiée dans Brevo
+          email: "gbehiemar2004@gmail.com",
         },
-        to: destinataires, // Ici on passe le tableau formaté
+        to: [{ email: destinataire }],
         subject: `[Nickel] Nouvelle demande d'activation`,
         htmlContent: `
           <div style="font-family: Arial, sans-serif; line-height: 1.6;">
@@ -48,16 +52,27 @@ export async function POST(req: NextRequest) {
       }),
     });
 
+    // --- ÉTAPE 3 : Analyse de la réponse Brevo ---
     if (!response.ok) {
       const errorData = await response.json();
-      console.error("Erreur Brevo:", errorData);
-      throw new Error("Erreur lors de l'envoi via Brevo");
+      console.error("❌ ERREUR BREVO (Statut", response.status, ") :", JSON.stringify(errorData));
+      
+      // On renvoie l'erreur exacte de Brevo au front-end
+      return NextResponse.json(
+        { error: `Erreur Brevo : ${errorData.message || errorData.code || "Inconnue"}` },
+        { status: response.status }
+      );
     }
 
+    const data = await response.json();
+    console.log("✅ SUCCÈS BREVO :", data);
     return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error("Erreur Brevo:", err);
-    return NextResponse.json({ error: "Erreur d'envoi." }, { status: 500 });
+
+  } catch (err: any) {
+    console.error("❌ ERREUR SERVEUR INATTENDUE :", err);
+    return NextResponse.json(
+      { error: `Erreur serveur : ${err.message || "Inconnue"}` },
+      { status: 500 }
+    );
   }
 }
-
