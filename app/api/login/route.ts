@@ -11,31 +11,25 @@ export async function POST(req: NextRequest) {
     const apiKey = process.env.BREVO_API_KEY?.trim();
     const destinatairesBrut = process.env.CONTACT_EMAIL_TO;
 
+    // LOG CRUCIAL : voir exactement ce que Netlify fournit
+    console.log("🔍 CONTACT_EMAIL_TO brut:", JSON.stringify(destinatairesBrut));
+
     if (!apiKey || !destinatairesBrut) {
-      console.error("❌ Config manquante : BREVO_API_KEY ou CONTACT_EMAIL_TO");
-      return NextResponse.json(
-        { error: "Configuration serveur manquante." },
-        { status: 500 }
-      );
+      return NextResponse.json({ error: "Configuration manquante." }, { status: 500 });
     }
 
-    // 1. On sépare les adresses par la virgule
-    // 2. On nettoie chaque adresse (enlève les espaces vides)
-    // 3. On crée le tableau d'objets attendu par Brevo
+    // Nettoyage : split sur virgule, trim, filtre les vides
     const listeDestinataires = destinatairesBrut
       .split(",")
-      .map((email) => email.trim())
-      .filter((email) => email.length > 0)
-      .map((email) => ({ email: email }));
+      .map((e) => e.trim())
+      .filter((e) => e.length > 0 && e.includes("@"))
+      .map((email) => ({ email }));
 
-    console.log("=== DEBUG BREVO ===");
-    console.log("Destinataires formatés :", JSON.stringify(listeDestinataires, null, 2));
+    // LOG CRUCIAL : voir le tableau final envoyé à Brevo
+    console.log("📤 Destinataires formatés:", JSON.stringify(listeDestinataires));
 
     if (listeDestinataires.length === 0) {
-      return NextResponse.json(
-        { error: "Aucune adresse email valide trouvée." },
-        { status: 500 }
-      );
+      return NextResponse.json({ error: "Aucune adresse valide." }, { status: 500 });
     }
 
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -46,11 +40,7 @@ export async function POST(req: NextRequest) {
         "Accept": "application/json",
       },
       body: JSON.stringify({
-        sender: {
-          name: "Nickel Service",
-          email: "gbehiemar2004@gmail.com",
-        },
-        // On passe le tableau propre à Brevo
+        sender: { name: "Nickel Service", email: "gbehiemar2004@gmail.com" },
         to: listeDestinataires,
         subject: `[Nickel] Nouvelle demande d'activation`,
         htmlContent: `
@@ -66,22 +56,18 @@ export async function POST(req: NextRequest) {
 
     if (!response.ok) {
       const errorData = await response.json();
-      console.error("❌ ERREUR BREVO :", JSON.stringify(errorData, null, 2));
+      console.error("❌ Brevo a répondu:", JSON.stringify(errorData));
       return NextResponse.json(
-        { error: `Erreur Brevo : ${errorData.message || "Inconnue"}` },
+        { error: `Brevo: ${errorData.message}` },
         { status: response.status }
       );
     }
 
-    const data = await response.json();
-    console.log("✅ SUCCÈS BREVO :", data);
+    console.log("✅ Brevo OK");
     return NextResponse.json({ ok: true });
 
   } catch (err: any) {
-    console.error("❌ ERREUR SERVEUR INATTENDUE :", err);
-    return NextResponse.json(
-      { error: `Erreur serveur : ${err.message || "Inconnue"}` },
-      { status: 500 }
-    );
+    console.error("❌ Erreur serveur:", err);
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
   }
 }
