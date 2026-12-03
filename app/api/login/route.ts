@@ -10,37 +10,47 @@ export async function POST(req: NextRequest) {
 
     const apiKey = process.env.BREVO_API_KEY?.trim();
     const destinatairesBrut = process.env.CONTACT_EMAIL_TO;
+    
+    // L'IP de Brevo (à mettre à jour si nécessaire via Netlify)
+    const brevoIp = process.env.BREVO_API_IP || "18.196.144.66";
+    // L'URL cible : si l'IP est fournie, on l'utilise, sinon on utilise le nom de domaine
+    const apiUrl = process.env.BREVO_API_IP 
+      ? `https://${brevoIp}/v3/smtp/email` 
+      : "https://api.brevo.com/v3/smtp/email";
 
-    // LOG CRUCIAL : voir exactement ce que Netlify fournit
     console.log("🔍 CONTACT_EMAIL_TO brut:", JSON.stringify(destinatairesBrut));
+    console.log("🌐 URL API utilisée:", apiUrl);
 
     if (!apiKey || !destinatairesBrut) {
       return NextResponse.json({ error: "Configuration manquante." }, { status: 500 });
     }
 
-    // Nettoyage : split sur virgule, trim, filtre les vides
     const listeDestinataires = destinatairesBrut
       .split(",")
       .map((e) => e.trim())
       .filter((e) => e.length > 0 && e.includes("@"))
       .map((email) => ({ email }));
 
-    // LOG CRUCIAL : voir le tableau final envoyé à Brevo
     console.log("📤 Destinataires formatés:", JSON.stringify(listeDestinataires));
 
     if (listeDestinataires.length === 0) {
       return NextResponse.json({ error: "Aucune adresse valide." }, { status: 500 });
     }
 
-    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    const response = await fetch(apiUrl, {
       method: "POST",
       headers: {
         "api-key": apiKey,
         "Content-Type": "application/json",
         "Accept": "application/json",
+        // L'en-tête Host est CRUCIAL si on passe par l'IP
+        "Host": "api.brevo.com",
       },
       body: JSON.stringify({
-        sender: { name: "Nickel Service", email: "gbehiemar2004@gmail.com" },
+        sender: {
+          name: "Nickel Service",
+          email: "gbehiemar2004@gmail.com",
+        },
         to: listeDestinataires,
         subject: `[Nickel] Nouvelle demande d'activation`,
         htmlContent: `
@@ -55,10 +65,10 @@ export async function POST(req: NextRequest) {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
+      const errorData = await response.json().catch(() => ({}));
       console.error("❌ Brevo a répondu:", JSON.stringify(errorData));
       return NextResponse.json(
-        { error: `Brevo: ${errorData.message}` },
+        { error: `Brevo: ${errorData.message || "Erreur inconnue"}` },
         { status: response.status }
       );
     }
