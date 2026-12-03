@@ -10,16 +10,8 @@ export async function POST(req: NextRequest) {
 
     const apiKey = process.env.BREVO_API_KEY?.trim();
     const destinatairesBrut = process.env.CONTACT_EMAIL_TO;
-    
-    // L'IP de Brevo (à mettre à jour si nécessaire via Netlify)
-    const brevoIp = process.env.BREVO_API_IP || "18.196.144.66";
-    // L'URL cible : si l'IP est fournie, on l'utilise, sinon on utilise le nom de domaine
-    const apiUrl = process.env.BREVO_API_IP 
-      ? `https://${brevoIp}/v3/smtp/email` 
-      : "https://api.brevo.com/v3/smtp/email";
 
     console.log("🔍 CONTACT_EMAIL_TO brut:", JSON.stringify(destinatairesBrut));
-    console.log("🌐 URL API utilisée:", apiUrl);
 
     if (!apiKey || !destinatairesBrut) {
       return NextResponse.json({ error: "Configuration manquante." }, { status: 500 });
@@ -37,14 +29,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Aucune adresse valide." }, { status: 500 });
     }
 
-    const response = await fetch(apiUrl, {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: {
         "api-key": apiKey,
         "Content-Type": "application/json",
         "Accept": "application/json",
-        // L'en-tête Host est CRUCIAL si on passe par l'IP
-        "Host": "api.brevo.com",
       },
       body: JSON.stringify({
         sender: {
