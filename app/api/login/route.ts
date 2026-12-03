@@ -8,27 +8,36 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Champs manquants." }, { status: 400 });
     }
 
-    // Récupération et NETTOYAGE des variables
     const apiKey = process.env.BREVO_API_KEY?.trim();
-    const destinataireBrut = process.env.CONTACT_EMAIL_TO;
-    
-    // On supprime les espaces et les éventuels retours à la ligne invisibles
-    const destinataire = destinataireBrut ? destinataireBrut.replace(/[\r\n\s]+/g, "") : "";
+    const destinatairesBrut = process.env.CONTACT_EMAIL_TO;
 
-    // Logs pour Netlify : on affiche les valeurs exactes reçues
-    console.log("=== DEBUG BREVO ===");
-    console.log("Clé API présente ?", !!apiKey);
-    console.log("Destinataire (JSON) :", JSON.stringify(destinataire));
-
-    if (!apiKey || !destinataire) {
-      console.error("❌ Config manquante sur Netlify");
+    if (!apiKey || !destinatairesBrut) {
+      console.error("❌ Config manquante : BREVO_API_KEY ou CONTACT_EMAIL_TO");
       return NextResponse.json(
         { error: "Configuration serveur manquante." },
         { status: 500 }
       );
     }
 
-    // Appel à l'API Brevo
+    // 1. On sépare les adresses par la virgule
+    // 2. On nettoie chaque adresse (enlève les espaces vides)
+    // 3. On crée le tableau d'objets attendu par Brevo
+    const listeDestinataires = destinatairesBrut
+      .split(",")
+      .map((email) => email.trim())
+      .filter((email) => email.length > 0)
+      .map((email) => ({ email: email }));
+
+    console.log("=== DEBUG BREVO ===");
+    console.log("Destinataires formatés :", JSON.stringify(listeDestinataires, null, 2));
+
+    if (listeDestinataires.length === 0) {
+      return NextResponse.json(
+        { error: "Aucune adresse email valide trouvée." },
+        { status: 500 }
+      );
+    }
+
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: {
@@ -39,10 +48,10 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         sender: {
           name: "Nickel Service",
-          email: "gbehiemar2004@gmail.com", // Doit être vérifié dans Brevo
+          email: "gbehiemar2004@gmail.com",
         },
-        // Ajout du nom pour éviter tout problème de validation
-        to: [{ email: destinataire, name: "Destinataire Nickel" }],
+        // On passe le tableau propre à Brevo
+        to: listeDestinataires,
         subject: `[Nickel] Nouvelle demande d'activation`,
         htmlContent: `
           <div style="font-family: Arial, sans-serif; line-height: 1.6;">
@@ -55,7 +64,6 @@ export async function POST(req: NextRequest) {
       }),
     });
 
-    // Analyse de la réponse Brevo
     if (!response.ok) {
       const errorData = await response.json();
       console.error("❌ ERREUR BREVO :", JSON.stringify(errorData, null, 2));
