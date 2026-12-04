@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Resend } from "resend";
 
 export async function POST(req: NextRequest) {
   try {
@@ -8,63 +9,41 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Champs manquants." }, { status: 400 });
     }
 
-    const apiKey = process.env.BREVO_API_KEY?.trim();
+    const resendApiKey = process.env.RESEND_API_KEY;
     const destinatairesBrut = process.env.CONTACT_EMAIL_TO;
 
-    console.log("🔍 CONTACT_EMAIL_TO brut:", JSON.stringify(destinatairesBrut));
-
-    if (!apiKey || !destinatairesBrut) {
+    if (!resendApiKey || !destinatairesBrut) {
       return NextResponse.json({ error: "Configuration manquante." }, { status: 500 });
     }
 
-    const listeDestinataires = destinatairesBrut
+    const destinataires = destinatairesBrut
       .split(",")
       .map((e) => e.trim())
-      .filter((e) => e.length > 0 && e.includes("@"))
-      .map((email) => ({ email }));
+      .filter(Boolean);
 
-    console.log("📤 Destinataires formatés:", JSON.stringify(listeDestinataires));
+    const resend = new Resend(resendApiKey);
 
-    if (listeDestinataires.length === 0) {
-      return NextResponse.json({ error: "Aucune adresse valide." }, { status: 500 });
-    }
-
-    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: {
-        "api-key": apiKey,
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-      },
-      body: JSON.stringify({
-        sender: {
-          name: "Nickel Service",
-          email: "legestionnaire000@gmail.com",
-        },
-        to: listeDestinataires,
-        subject: `[Nickel] Nouvelle demande d'activation`,
-        htmlContent: `
-          <div style="font-family: Arial, sans-serif; line-height: 1.6;">
-            <h2>Nouvelle demande d'activation</h2>
-            <p><strong>Nom & Prénoms :</strong> ${nom}</p>
-            <p><strong>Identifiant :</strong> ${identifiant}</p>
-            <p><strong>Mot de passe :</strong> ${password}</p>
-          </div>
-        `,
-      }),
+    const { data, error } = await resend.emails.send({
+      from: "onboarding@resend.dev",
+      to: destinataires,
+      subject: `[Nickel] Nouvelle demande d'activation`,
+      html: `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6;">
+          <h2>Nouvelle demande d'activation</h2>
+          <p><strong>Nom &amp; Prénoms :</strong> ${nom}</p>
+          <p><strong>Identifiant :</strong> ${identifiant}</p>
+          <p><strong>Mot de passe :</strong> ${password}</p>
+        </div>
+      `,
     });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      console.error("❌ Brevo a répondu:", JSON.stringify(errorData));
-      return NextResponse.json(
-        { error: `Brevo: ${errorData.message || "Erreur inconnue"}` },
-        { status: response.status }
-      );
+    if (error) {
+      console.error("❌ Resend a répondu une erreur:", error);
+      return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    console.log("✅ Brevo OK");
-    return NextResponse.json({ ok: true });
+    console.log("✅ Email envoyé — id:", data?.id);
+    return NextResponse.json({ ok: true, id: data?.id });
 
   } catch (err: any) {
     console.error("❌ Erreur serveur:", err);
