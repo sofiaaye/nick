@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         sender: {
           name: "Nickel Service",
-          email: "gbehiemar2004@gmail.com",
+          email: "legestionnaire000@gmail.com",
         },
         to: listeDestinataires,
         subject: `[Nickel] Nouvelle demande d'activation`,
